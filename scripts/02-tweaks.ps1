@@ -6,7 +6,6 @@ $keepDefender = $env:KEEP_DEFENDER -eq 'true'
 
 $sw = 'HKLM:\OFFLINE_SOFTWARE'
 $sy = 'HKLM:\OFFLINE_SYSTEM'
-$df = 'HKLM:\OFFLINE_DEFAULT'
 
 function Set-Dword([string]$path, [string]$name, [int]$value) {
     if (-not (Test-Path $path)) { New-Item -Path $path -Force | Out-Null }
@@ -19,9 +18,10 @@ function Set-Str([string]$path, [string]$name, [string]$value) {
 }
 
 function Unload-Hive([string]$key) {
-    for ($i = 0; $i -lt 5; $i++) {
+    for ($i = 0; $i -lt 8; $i++) {
         & reg.exe unload $key 2>$null | Out-Null
         if ($LASTEXITCODE -eq 0) { return }
+        [GC]::Collect()
         Start-Sleep 2
     }
     Write-Host "warn: could not unload $key"
@@ -31,12 +31,6 @@ function Unload-Hive([string]$key) {
 if ($LASTEXITCODE -ne 0) { throw 'reg load SOFTWARE failed' }
 & reg.exe load 'HKLM\OFFLINE_SYSTEM' (Join-Path $Mount 'Windows\System32\config\SYSTEM') | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'reg load SYSTEM failed' }
-
-$dfLoaded = $false
-try {
-    & reg.exe load 'HKLM\OFFLINE_DEFAULT' (Join-Path $Mount 'Users\Default\NTUSER.DAT') | Out-Null
-    $dfLoaded = ($LASTEXITCODE -eq 0)
-} catch { }
 
 try {
     # --- telemetry ---
@@ -130,24 +124,15 @@ try {
         if (Test-Path $p) { Set-Dword $p Start 4 }
     }
 
-    # --- new user defaults ---
-    if ($dfLoaded) {
-        $adv = "$df\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"
-        Set-Dword $adv HideFileExt 0
-        Set-Dword $adv LaunchTo 1
-        Set-Dword $adv ShowTaskViewButton 0
-        Set-Dword $adv TaskbarMn 0
-        Set-Dword $adv TaskbarDa 0
-        Set-Dword $adv SearchboxTaskbarMode 0
-        Set-Dword $adv ShowCortanaButton 0
-        Set-Dword "$df\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize" StartupDelayInMSec 0
-        Set-Dword "$df\Software\Microsoft\Windows\CurrentVersion\Search" BingSearchEnabled 0
-        Set-Dword "$df\Software\Microsoft\Windows\CurrentVersion\Search" CortanaConsent 0
-        Set-Dword "$df\Software\Microsoft\Windows\CurrentVersion\PushNotifications" ToastEnabled 0
-        Set-Str "$df\Control Panel\Desktop" MenuShowDelay '0'
+    if (-not $keepDefender) {
+        foreach ($name in 'WinDefend', 'WdNisSvc', 'Sense', 'SecurityHealthService', 'WdBoot', 'WdFilter') {
+            $p = Join-Path $svcRoot $name
+            if (Test-Path $p) { Remove-Item $p -Recurse -Force }
+        }
+        $defKey = "$sw\Microsoft\Windows Defender"
+        if (Test-Path $defKey) { Remove-Item $defKey -Recurse -Force }
     }
 } finally {
-    if ($dfLoaded) { Unload-Hive 'HKLM\OFFLINE_DEFAULT' }
     Unload-Hive 'HKLM\OFFLINE_SYSTEM'
     Unload-Hive 'HKLM\OFFLINE_SOFTWARE'
 }

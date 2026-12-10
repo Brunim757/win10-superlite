@@ -23,6 +23,19 @@ function Run-Dism([string[]]$a) {
     & dism.exe @a
     if ($LASTEXITCODE -ne 0) { throw "dism $($a -join ' ') failed ($LASTEXITCODE)" }
 }
+function Remove-Victim([string]$path) {
+    if (-not (Test-Path $path)) { return }
+    try {
+        $item = Get-Item $path
+        if ($item.PSIsContainer) { & takeown.exe /f $path /r /d y 2>$null | Out-Null }
+        else { & takeown.exe /f $path 2>$null | Out-Null }
+        & icacls.exe $path /grant '*S-1-5-32-544:F' /t /c /q 2>$null | Out-Null
+        Remove-Item $path -Recurse -Force -ErrorAction Stop
+        Write-Host "deleted $path"
+    } catch {
+        Write-Host "FAIL del $path : $($_.Exception.Message)"
+    }
+}
 
 Step 'Mount ISO'
 $disk = Mount-DiskImage -ImagePath $Iso -PassThru
@@ -33,6 +46,14 @@ for ($i = 0; $i -lt 20 -and -not $drive; $i++) {
 }
 if (-not $drive) { throw 'ISO did not mount' }
 Write-Host "Mounted at ${drive}:"
+
+Step 'Disable AV scanning of work dirs'
+try {
+    Add-MpPreference -ExclusionPath $work, $mnt -ErrorAction Stop
+    Write-Host 'Defender exclusions added'
+} catch {
+    Write-Host 'warn: could not add Defender exclusions'
+}
 
 Step 'Extract ISO tree (without install image)'
 New-Item -ItemType Directory -Force $isoDir | Out-Null
@@ -110,9 +131,9 @@ try {
     }
 
     Step 'Remove capabilities'
-    $keepCap = @('Language\.', 'Printing\.', 'Microsoft\.Windows\.PowerShell', 'VBSCRIPT',
-        'NetFx4', 'Wallpapers', 'Notepad', 'Paint', 'DirectX')
-    if (-not $keepPrinting) { $keepCap = $keepCap | Where-Object { $_ -ne 'Printing\.' } }
+    $keepCap = @('Language\.', '^Print', 'ShellComponents', 'Microsoft\.Windows\.PowerShell',
+        'VBSCRIPT', 'NetFx4', 'Wallpapers', 'Notepad', 'Paint', 'DirectX')
+    if (-not $keepPrinting) { $keepCap = $keepCap | Where-Object { $_ -ne '^Print' } }
     if ($keepDefender) { $keepCap += 'Defender' }
     foreach ($c in Get-WindowsCapability -Path $mnt | Where-Object State -eq 'Installed') {
         $n = $c.Name
@@ -158,10 +179,7 @@ try {
 
     Step 'Delete leftovers'
     $victims = @(
-        'Windows\System32\Recovery\Winre.wim',
-        'Windows\System32\Recovery\ReAgent.xml',
-        'Windows\WinSxS\Backup',
-        'Windows\WinSxS\ManifestCache',
+        'Windows\System32\Recovery',
         'Windows\Panther',
         'Windows\SoftwareDistribution',
         'Windows\Prefetch',
@@ -173,9 +191,11 @@ try {
         'Program Files (x86)\Microsoft\Edge',
         'Program Files (x86)\Microsoft\EdgeUpdate',
         'Program Files (x86)\Microsoft\EdgeCore',
+        'Program Files (x86)\Microsoft\EdgeWebView',
         'Windows\SystemApps\Microsoft.MicrosoftEdge_8wekyb3d8bbwe',
         'Windows\SystemApps\Microsoft.Windows.Cortana_cw5n1h2txyewy',
         'Windows\SystemApps\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy',
+        'Windows\SystemApps\Microsoft.Windows.Search_*',
         'Windows\Help',
         'Windows\IME',
         'Windows\Speech',
@@ -187,11 +207,8 @@ try {
         'Windows\System32\OneDriveSetup.exe',
         'Windows\SysWOW64\OneDriveSetup.exe'
     )
-    foreach ($v in $victims) {
-        $p = Join-Path $mnt $v
-        if (Test-Path $p) {
-            try { Remove-Item $p -Recurse -Force -ErrorAction Stop } catch { Write-Host "FAIL del $v" }
-        }
+    foreach ($rel in $victims) {
+        Get-Item (Join-Path $mnt $rel) -ErrorAction SilentlyContinue | ForEach-Object { Remove-Victim $_.FullName }
     }
 
     Step 'Registry tweaks'
@@ -215,7 +232,14 @@ try {
     Copy-Item (Join-Path $PSScriptRoot 'SetupComplete.ps1') $scriptsDir -Force
 
     Step 'ResetBase'
-    Run-Dism @("/Image:$mnt", '/Cleanup-Image', '/StartComponentCleanup', '/ResetBase')
+    foreach ($h in 'HKLM\OFFLINE_SOFTWARE', 'HKLM\OFFLINE_SYSTEM', 'HKLM\OFFLINE_DEFAULT') {
+        & reg.exe unload $h 2>$null | Out-Null
+    }
+    try {
+        Run-Dism @("/Image:$mnt", '/Cleanup-Image', '/StartComponentCleanup', '/ResetBase')
+    } catch {
+        Write-Host "warn: ResetBase failed, continuing: $($_.Exception.Message)"
+    }
 
     Step 'Unmount and commit'
     Run-Dism @('/Unmount-Image', "/MountDir:$mnt", '/Commit')
