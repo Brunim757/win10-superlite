@@ -274,6 +274,7 @@ if (Test-Path $ffSetup) {
 } else {
     Write-Host 'Firefox: instalador nao encontrado na imagem'
 }
+Get-ScheduledTask | Where-Object { $_.TaskPath -like '\Mozilla\*' } | Disable-ScheduledTask | Out-Null
 
 Reg-Dword 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender' DisableAntiSpyware 1
 Reg-Dword 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender' DisableAntiVirus 1
