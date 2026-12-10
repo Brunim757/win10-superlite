@@ -105,26 +105,12 @@ try {
     Set-Str $oem Manufacturer 'Superlite'
     Set-Str $oem Model 'Win10 Superlite'
 
-    # --- services ---
-    $cs = (Get-ItemProperty "$sy\Select").Current
-    $svcRoot = "$sy\ControlSet00$cs\Services"
-    $disable = @(
-        'DiagTrack', 'dmwappushservice', 'WerSvc', 'WSearch', 'SysMain', 'WaaSMedicSvc',
-        'wuauserv', 'UsoSvc', 'DoSvc', 'BITS', 'MapsBroker', 'XboxGipSvc', 'XblAuthManager',
-        'XblGameSave', 'XboxNetApiSvc', 'RetailDemo', 'PhoneSvc', 'PcaSvc', 'WpcMonSvc',
-        'Fax', 'RemoteRegistry', 'TermService', 'UmRdpService', 'SSDPSRV', 'PNRPsvc',
-        'p2psvc', 'p2pimsvc', 'NaturalAuthentication', 'PushToInstall', 'InstallService',
-        'WMPNetworkSvc', 'WinRM', 'WorkFoldersSvc'
-    )
+    # Servicos ficam intactos ate o primeiro logon (PostOOBE.ps1 desliga).
+    # Desligar wuauserv/UsoSvc/BITS antes do OOBE quebra o "checking for updates"
+    # e o OOBE entra no loop "Por que meu PC esta reiniciando?". Apenas os
+    # drivers/servicos do Defender sao removidos offline.
     if (-not $keepDefender) {
-        $disable += 'WinDefend', 'WdNisSvc', 'Sense', 'SecurityHealthService'
-    }
-    foreach ($name in $disable) {
-        $p = Join-Path $svcRoot $name
-        if (Test-Path $p) { Set-Dword $p Start 4 }
-    }
-
-    if (-not $keepDefender) {
+        $cs = (Get-ItemProperty "$sy\Select").Current
         $svcRootReg = "HKLM\OFFLINE_SYSTEM\ControlSet00$cs\Services"
         foreach ($name in 'WinDefend', 'WdNisSvc', 'Sense', 'SecurityHealthService', 'WdBoot', 'WdFilter') {
             & reg.exe delete (Join-Path $svcRootReg $name) /f 2>$null | Out-Null

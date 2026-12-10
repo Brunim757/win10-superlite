@@ -93,10 +93,22 @@ Run-Dism @('/Mount-Image', "/ImageFile:$rawWim", '/Index:1', "/MountDir:$mnt")
 $done = $false
 try {
     Step 'Remove provisioned Appx (keep shell essentials)'
+    # OOBE precisa do CloudExperienceHost/ImmersiveControlPanel vivos; sem eles
+    # o Windows cai no loop "Por que meu PC esta reiniciando?".
     $keepAppx = @(
         'Microsoft.Windows.StartMenuExperienceHost',
         'Microsoft.Windows.ShellExperienceHost',
         'Microsoft.Windows.TextInputHost',
+        'Microsoft.Windows.CloudExperienceHost',
+        'Microsoft.Windows.ImmersiveControlPanel',
+        'Microsoft.Windows.SecureAssessmentBrowser',
+        'Microsoft.Windows.CapturePicker',
+        'Microsoft.AccountsControl',
+        'Microsoft.AAD.BrokerPlugin',
+        'Microsoft.CredDialogHost',
+        'Microsoft.BioEnrollment',
+        'Microsoft.ECApp',
+        'Microsoft.Win32WebViewHost',
         'Microsoft.VCLibs',
         'Microsoft.UI.Xaml',
         'Microsoft.NET.Native',
@@ -157,8 +169,8 @@ try {
         'QuickAssist', 'StepsRecorder', 'Wallet', 'Fax', 'WorkFolders', 'SMB1',
         'DirectPlay', 'NFS', 'Telnet', 'Hello', 'Biometric', 'WindowsBackup',
         'SystemRestore', 'Speech', 'Narrator', 'Magnify', 'WordPad', 'Help',
-        'SmartScreen', 'SecurityHealth', 'WindowsUpdateClient', 'UpdateOrchestrator',
-        'WaaSMedic', 'WebExperience', 'LanguageFeatures-OCR', 'LanguageFeatures-Handwriting',
+        'SmartScreen', 'SecurityHealth',
+        'WebExperience', 'LanguageFeatures-OCR', 'LanguageFeatures-Handwriting',
         'LanguageFeatures-Speech', 'LanguageFeatures-TextToSpeech', 'SenseClient'
     )
     if (-not $keepPrinting) { $patterns += 'Printing' }
@@ -230,6 +242,7 @@ try {
     New-Item -ItemType Directory -Force $scriptsDir | Out-Null
     Copy-Item (Join-Path $PSScriptRoot 'SetupComplete.cmd') $scriptsDir -Force
     Copy-Item (Join-Path $PSScriptRoot 'SetupComplete.ps1') $scriptsDir -Force
+    Copy-Item (Join-Path $PSScriptRoot 'PostOOBE.ps1') $scriptsDir -Force
 
     Step 'ResetBase'
     foreach ($h in 'HKLM\OFFLINE_SOFTWARE', 'HKLM\OFFLINE_SYSTEM', 'HKLM\OFFLINE_DEFAULT') {
