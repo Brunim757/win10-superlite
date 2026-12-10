@@ -125,12 +125,11 @@ try {
     }
 
     if (-not $keepDefender) {
+        $svcRootReg = "HKLM\OFFLINE_SYSTEM\ControlSet00$cs\Services"
         foreach ($name in 'WinDefend', 'WdNisSvc', 'Sense', 'SecurityHealthService', 'WdBoot', 'WdFilter') {
-            $p = Join-Path $svcRoot $name
-            if (Test-Path $p) { Remove-Item $p -Recurse -Force }
+            & reg.exe delete (Join-Path $svcRootReg $name) /f 2>$null | Out-Null
         }
-        $defKey = "$sw\Microsoft\Windows Defender"
-        if (Test-Path $defKey) { Remove-Item $defKey -Recurse -Force }
+        & reg.exe delete 'HKLM\OFFLINE_SOFTWARE\Microsoft\Windows Defender' /f 2>$null | Out-Null
     }
 } finally {
     Unload-Hive 'HKLM\OFFLINE_SYSTEM'
