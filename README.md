@@ -2,7 +2,8 @@
 
 ISO Windows 10 enxuta, construída no GitHub Actions.
 
-- **Base:** LTSC 2021 (Evaluation Center, pt-BR se disponível) → fallback Windows 10 22H2 Pro pt-BR
+- **Base:** tenta LTSC 2021 (Evaluation Center) → hoje cai automaticamente para **Windows 10 22H2 Pro pt-BR**, pois a página de avaliação do Win10 foi aposentada
+- **Saída:** ISO com `install.wim` ou `install.esd` (ESD quando o WIM passa de 4 GiB — o setup aceita os dois)
 - **Objetivo:** ~400–800 MB de RAM em idle, sem Store/Appx, Edge, OneDrive, Cortana, busca, Defender e Windows Update
 - **Usuário:** `Superlite` (admin) / senha `superlite`, autologon no primeiro boot
 
