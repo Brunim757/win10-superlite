@@ -19,8 +19,13 @@ ISO Windows 10 enxuta, construída no GitHub Actions.
    ```
 
 2. Aba **Actions** → **Win10 Superlite** → **Run workflow**.
-3. Baixe o artifact `Win10_Superlite_x64` (2 dias de retenção) e extraia a ISO.
-4. Grave com **Rufus** (modo ISO, GPT/UEFI) ou **Ventoy**.
+3. Baixe pela aba **Releases** (recomendado, download direto e retomável) ou pelo artifact `Win10_Superlite_x64` (2 dias de retenção).
+   - Releases têm limite de **2 GiB por arquivo**, então o ISO (~4,3 GB) é publicado em 3 partes `Win10_Superlite_x64.iso.part00..02` + `SHA256SUMS.txt`.
+   - Windows: `copy /b Win10_Superlite_x64.iso.part00 + Win10_Superlite_x64.iso.part01 + Win10_Superlite_x64.iso.part02 Win10_Superlite_x64.iso`
+   - Linux/Termux: `cat Win10_Superlite_x64.iso.part* > Win10_Superlite_x64.iso`
+   - Confira o SHA-256 antes de gravar (veja `COMO_JUNTAR.txt` na release).
+4. Grave com **Rufus** (modo ISO, GPT/UEFI), **balenaEtcher** ou **EtchDroid**.
+5. Remova o pendrive no primeiro reinício e aguarde o `PostOOBE` limpar o sistema no primeiro logon.
 
 ## Inputs do workflow
 
@@ -41,14 +46,17 @@ ISO Windows 10 enxuta, construída no GitHub Actions.
 ## Estrutura
 
 ```
-.github/workflows/build.yml   # pipeline (job Windows: WIM / job Ubuntu: ISO)
+.github/workflows/build.yml   # pipeline (job Windows: WIM / job Ubuntu: ISO + release)
+.github/workflows/release.yml # publica um artifact existente como release (partes <2 GiB)
 scripts/00-get-iso.ps1        # resolve e baixa a ISO base
 scripts/01-clean-wim.ps1      # cirurgia DISM no install.wim
-scripts/02-tweaks.ps1         # registry offline (SOFTWARE/SYSTEM/DEFAULT)
+scripts/02-tweaks.ps1         # registry offline (SOFTWARE/SYSTEM)
 scripts/unattend.xml          # OOBE, conta local, autologon
-scripts/SetupComplete.cmd     # hook de primeiro boot
-scripts/SetupComplete.ps1     # limpeza agressiva pós-instalação
+scripts/SetupComplete.cmd     # hook de fim de setup (mínimo)
+scripts/SetupComplete.ps1     # perfil padrão + agenda o PostOOBE
+scripts/PostOOBE.ps1          # limpeza agressiva no primeiro logon
 scripts/03-rebuild-iso.sh     # remonta a ISO com xorriso
+scripts/COMO_JUNTAR.txt       # instruções de junção das partes na release
 ```
 
 ## Avisos
