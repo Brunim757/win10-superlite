@@ -17,6 +17,10 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: write
+  actions: read
+
 jobs:
   wim:
     name: Slim WIM
@@ -99,3 +103,23 @@ jobs:
           path: Win10_Superlite_x64.iso
           compression-level: 0
           retention-days: 2
+
+      - name: Split ISO + checksums
+        run: |
+          split -b 1900M -d Win10_Superlite_x64.iso Win10_Superlite_x64.iso.part
+          sha256sum Win10_Superlite_x64.iso > SHA256SUMS.txt
+          sha256sum Win10_Superlite_x64.iso.part* >> SHA256SUMS.txt
+          cp scripts/COMO_JUNTAR.txt .
+          ls -lh Win10_Superlite_x64.iso.part* SHA256SUMS.txt
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Win10 Superlite build ${{ github.run_number }}
+          body_path: scripts/COMO_JUNTAR.txt
+          files: |
+            Win10_Superlite_x64.iso.part*
+            SHA256SUMS.txt
+            COMO_JUNTAR.txt
+          fail_on_unmatched_files: true

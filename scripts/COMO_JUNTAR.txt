@@ -1,0 +1,24 @@
+Win10 Superlite - como juntar as partes
+=======================================
+
+O GitHub Releases limita cada arquivo a 2 GiB, por isso o ISO foi dividido
+em partes de 1,9 GB. Baixe TODAS as partes e o arquivo SHA256SUMS.txt.
+
+Windows (Prompt de Comando, na pasta dos arquivos):
+  copy /b Win10_Superlite_x64.iso.part00 + Win10_Superlite_x64.iso.part01 + Win10_Superlite_x64.iso.part02 Win10_Superlite_x64.iso
+
+Linux / Termux:
+  cat Win10_Superlite_x64.iso.part* > Win10_Superlite_x64.iso
+
+Conferir o SHA-256 do ISO juntado:
+  Windows: certutil -hashfile Win10_Superlite_x64.iso SHA256
+  Linux:   sha256sum -c SHA256SUMS.txt
+
+Depois grave o Win10_Superlite_x64.iso no pendrive com Rufus, balenaEtcher
+ou EtchDroid (Android).
+
+Usuario: Superlite
+Senha:   superlite
+
+Se o numero de partes for diferente de 3, ajuste o comando do Windows
+incluindo todas as partes em ordem (.part00, .part01, ...).
