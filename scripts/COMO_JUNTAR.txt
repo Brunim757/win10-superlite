@@ -23,5 +23,4 @@ Primeiro boot:
   - O Firefox ESR e instalado no primeiro logon (pode levar ~1 minuto).
   - A limpeza pesada roda uma vez, no primeiro logon; depois o PC normaliza.
 
-Se o numero de partes for diferente de 3, ajuste o comando do Windows
-incluindo todas as partes em ordem (.part00, .part01, ...).
+O comando com * funciona para qualquer quantidade de partes (part00, part01, ...).
