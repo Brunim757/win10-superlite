@@ -52,7 +52,7 @@
           <LocalAccount wcm:action="add">
             <Name>Superlite</Name>
             <DisplayName>Superlite</DisplayName>
-            <Group>Administrators</Group>
+            <Group>Administradores</Group>
             <Password>
               <Value>superlite</Value>
               <PlainText>true</PlainText>

@@ -41,6 +41,11 @@ foreach ($t in 'WpnUserService', 'CDPUserSvc', 'OneSyncSvc', 'UnistoreSvc', 'Use
     Get-Service -Name "$t*" | Stop-Service -Force | Out-Null
 }
 
+# Garante a conta no grupo Administradores (imagem pt-BR).
+$adminGroup = (Get-LocalGroup -SID 'S-1-5-32-544' -ErrorAction SilentlyContinue).Name
+if (-not $adminGroup) { $adminGroup = 'Administradores' }
+& net.exe localgroup $adminGroup Superlite /add | Out-Null
+
 $taskPaths = @(
     '\Microsoft\Windows\Application Experience',
     '\Microsoft\Windows\Customer Experience Improvement Program',
