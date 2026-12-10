@@ -27,6 +27,8 @@ if ($LASTEXITCODE -eq 0) {
     Reg-Dword "$def\Software\Microsoft\Windows\CurrentVersion\Search" CortanaConsent 0
     Reg-Dword "$def\Software\Microsoft\Windows\CurrentVersion\PushNotifications" ToastEnabled 0
     Reg-Str "$def\Control Panel\Desktop" MenuShowDelay 0
+    Reg-Dword "$def\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects" VisualFXSetting 2
+    Reg-Dword "$def\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize" EnableTransparency 0
     & reg.exe unload $def | Out-Null
 }
 
