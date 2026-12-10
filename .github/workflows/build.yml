@@ -1,0 +1,101 @@
+name: Win10 Superlite
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Base image
+        type: choice
+        options: [auto, ltsc, consumer]
+        default: auto
+      keep_printing:
+        description: Keep printing
+        type: boolean
+        default: true
+      keep_defender:
+        description: Keep Defender
+        type: boolean
+        default: false
+
+jobs:
+  wim:
+    name: Slim WIM
+    runs-on: windows-2022
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        shell: pwsh
+        run: |
+          Get-PSDrive C | Select-Object Used,Free | Format-List
+          Remove-Item C:\hostedtoolcache -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item C:\Windows\Temp\* -Recurse -Force -ErrorAction SilentlyContinue
+          Get-PSDrive C | Select-Object Used,Free | Format-List
+
+      - name: Get ISO
+        shell: pwsh
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          New-Item -ItemType Directory -Force C:\work | Out-Null
+          ./scripts/00-get-iso.ps1 -Base $env:BASE -OutFile C:\work\base.iso
+
+      - name: Slim WIM
+        shell: pwsh
+        env:
+          KEEP_PRINTING: ${{ inputs.keep_printing }}
+          KEEP_DEFENDER: ${{ inputs.keep_defender }}
+        run: ./scripts/01-clean-wim.ps1 -Iso C:\work\base.iso
+
+      - name: Upload install image
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-image
+          path: |
+            C:\work\install.wim
+            C:\work\install.esd
+            C:\work\base-kind.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+
+      - name: Upload ISO tree
+        uses: actions/upload-artifact@v4
+        with:
+          name: iso-tree
+          path: C:\work\iso
+          compression-level: 1
+          retention-days: 2
+
+  iso:
+    name: Rebuild ISO
+    needs: wim
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: install-image
+          path: artifact
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: iso-tree
+          path: iso
+
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xorriso
+
+      - name: Rebuild
+        run: ./scripts/03-rebuild-iso.sh
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: Win10_Superlite_x64
+          path: Win10_Superlite_x64.iso
+          compression-level: 0
+          retention-days: 2
