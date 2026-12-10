@@ -5,7 +5,7 @@ O GitHub Releases limita cada arquivo a 2 GiB, por isso o ISO foi dividido
 em partes de 1,9 GB. Baixe TODAS as partes e o arquivo SHA256SUMS.txt.
 
 Windows (Prompt de Comando, na pasta dos arquivos):
-  copy /b Win10_Superlite_x64.iso.part00 + Win10_Superlite_x64.iso.part01 + Win10_Superlite_x64.iso.part02 Win10_Superlite_x64.iso
+  copy /b Win10_Superlite_x64.iso.part* Win10_Superlite_x64.iso
 
 Linux / Termux:
   cat Win10_Superlite_x64.iso.part* > Win10_Superlite_x64.iso

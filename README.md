@@ -3,7 +3,7 @@
 ISO Windows 10 enxuta, construída no GitHub Actions.
 
 - **Base:** **Windows 10 22H2 Pro pt-BR** (ISO oficial da Microsoft baixada pelo Fido)
-- **Saída:** ISO com `install.wim` ou `install.esd` (ESD quando o WIM passa de 4 GiB — o setup aceita os dois)
+- **Saída:** ISO com `install.esd` (compressão `recovery`, menor tamanho possível mantendo bootável)
 - **Objetivo:** o menor consumo de RAM possível mantendo Explorer, áudio, vídeo, USB, rede, impressão e instaladores; sem Store/Appx, Edge, OneDrive, Cortana, busca, Defender e Windows Update
 - **Usuário:** **sem conta padrão** e sem autologon; você cria sua conta local no OOBE (a primeira conta vira admin)
 - **Navegador:** **Firefox ESR** offline incluído no ISO e instalado no primeiro logon, com update/telemetria desligados
@@ -22,7 +22,7 @@ ISO Windows 10 enxuta, construída no GitHub Actions.
 2. Aba **Actions** → **Win10 Superlite** → **Run workflow**.
 3. Baixe pela aba **Releases** (recomendado, download direto e retomável) ou pelo artifact `Win10_Superlite_x64` (2 dias de retenção).
    - Releases têm limite de **2 GiB por arquivo**, então o ISO (~4,3 GB) é publicado em 3 partes `Win10_Superlite_x64.iso.part00..02` + `SHA256SUMS.txt`.
-   - Windows: `copy /b Win10_Superlite_x64.iso.part00 + Win10_Superlite_x64.iso.part01 + Win10_Superlite_x64.iso.part02 Win10_Superlite_x64.iso`
+   - Windows: `copy /b Win10_Superlite_x64.iso.part* Win10_Superlite_x64.iso`
    - Linux/Termux: `cat Win10_Superlite_x64.iso.part* > Win10_Superlite_x64.iso`
    - Confira o SHA-256 antes de gravar (veja `COMO_JUNTAR.txt` na release).
 4. Grave com **Rufus** (modo ISO, GPT/UEFI), **balenaEtcher** ou **EtchDroid**.
@@ -40,7 +40,8 @@ ISO Windows 10 enxuta, construída no GitHub Actions.
 - Todos os apps Appx provisioned, exceto o shell mínimo (StartMenu, ShellExperienceHost, VCLibs, UI.Xaml)
 - Edge, OneDrive, Cortana, busca, Store, Xbox, Skype/Teams, Mixed Reality, 3D, Maps, Fax, SMB1, IE, Media Center, WMP, XPS, .NET 3.5, Hello/biometria, telemetria
 - Defender e Windows Update (pacotes + serviços + políticas)
-- WinRE (`Winre.wim`), WinSxS backup/manifests + `ResetBase`
+- Idiomas/fontes não usados (mantém pt-BR + Latim), MRT, `migwiz`, WinSAT, Sysprep, WinREAgent e dumps de crash
+- WinRE (`Winre.wim`), WinSxS backup/manifests + `ResetBase`, `install.esd` com compressão recovery
 - Serviços e tarefas de telemetria/manutenção desativados no primeiro boot
 
 ## Estrutura

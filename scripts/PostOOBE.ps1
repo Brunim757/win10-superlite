@@ -147,6 +147,7 @@ $taskPaths = @(
     '\Microsoft\Windows\Windows Media Sharing',
     '\Microsoft\Windows\UPnP',
     '\Microsoft\Windows\DiskFootprint',
+    '\Microsoft\Windows\MRT',
     '\Microsoft\Windows\Windows Defender',
     '\Microsoft\Windows\SmartScreen'
 )
