@@ -10,7 +10,7 @@ function Reg-Str([string]$key, [string]$name, [string]$value) {
     & reg.exe add $key /v $name /t REG_SZ /d $value /f | Out-Null
 }
 
-# Default profile prefs (applied when the Superlite profile is created)
+# Default profile prefs (aplicados ao primeiro usuario criado no OOBE)
 $def = 'HKLM\SL_DEFAULT'
 & reg.exe load $def 'C:\Users\Default\NTUSER.DAT' | Out-Null
 if ($LASTEXITCODE -eq 0) {

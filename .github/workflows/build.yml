@@ -3,11 +3,6 @@ name: Win10 Superlite
 on:
   workflow_dispatch:
     inputs:
-      base:
-        description: Base image
-        type: choice
-        options: [auto, ltsc, consumer]
-        default: auto
       keep_printing:
         description: Keep printing
         type: boolean
@@ -39,11 +34,16 @@ jobs:
 
       - name: Get ISO
         shell: pwsh
-        env:
-          BASE: ${{ inputs.base }}
         run: |
           New-Item -ItemType Directory -Force C:\work | Out-Null
-          ./scripts/00-get-iso.ps1 -Base $env:BASE -OutFile C:\work\base.iso
+          ./scripts/00-get-iso.ps1 -Base consumer -OutFile C:\work\base.iso
+
+      - name: Get Firefox ESR
+        shell: pwsh
+        run: |
+          curl.exe -L -A "Mozilla/5.0" --retry 5 --retry-delay 5 --fail -o C:\work\FirefoxESR.exe "https://download.mozilla.org/?product=firefox-esr-latest-ssl&os=win64&lang=pt-BR"
+          if ($LASTEXITCODE -ne 0) { throw 'Firefox download failed' }
+          Get-Item C:\work\FirefoxESR.exe | Format-List Name,Length
 
       - name: Slim WIM
         shell: pwsh

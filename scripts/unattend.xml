@@ -47,28 +47,7 @@
         <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
         <ProtectYourPC>3</ProtectYourPC>
       </OOBE>
-      <UserAccounts>
-        <LocalAccounts>
-          <LocalAccount wcm:action="add">
-            <Name>Superlite</Name>
-            <DisplayName>Superlite</DisplayName>
-            <Group>Administradores</Group>
-            <Password>
-              <Value>superlite</Value>
-              <PlainText>true</PlainText>
-            </Password>
-          </LocalAccount>
-        </LocalAccounts>
-      </UserAccounts>
-      <AutoLogon>
-        <Username>Superlite</Username>
-        <Password>
-          <Value>superlite</Value>
-          <PlainText>true</PlainText>
-        </Password>
-        <Enabled>true</Enabled>
-        <LogonCount>1</LogonCount>
-      </AutoLogon>
+      <!-- Sem conta padrao e sem autologon: o primeiro usuario e criado no OOBE e vira admin. -->
     </component>
   </settings>
 </unattend>

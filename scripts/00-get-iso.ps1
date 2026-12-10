@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('auto', 'ltsc', 'consumer')]
-    [string]$Base = 'auto',
+    [string]$Base = 'consumer',
     [switch]$GetUrlOnly,
     [string]$OutFile = 'base.iso'
 )
@@ -23,34 +23,16 @@ function Resolve-Link([string]$url) {
 }
 
 function Find-LtscUrl {
-    $pages = @(
-        'https://www.microsoft.com/pt-br/evalcenter/download-windows-10-enterprise',
-        'https://www.microsoft.com/en-us/evalcenter/download-windows-10-enterprise'
-    )
-    $links = New-Object System.Collections.Generic.List[string]
-    foreach ($p in $pages) {
-        try {
-            $html = (Invoke-WebRequest -Uri $p -UseBasicParsing -TimeoutSec 60).Content
-        } catch {
-            Write-Host "eval page failed: $p"
-            continue
-        }
-        foreach ($m in [regex]::Matches($html, 'https://go\.microsoft\.com/fwlink/\?linkid=\d+')) { $links.Add($m.Value) }
-        foreach ($m in [regex]::Matches($html, 'https://software\.download\.prss\.microsoft\.com/[^"'' <]+\.iso[^"'' <]*')) { $links.Add($m.Value) }
+    # Evaluation Center oficial: Windows 10 Enterprise LTSC 2021 x64 pt-BR.
+    # O fwlink resolve para o CDN atual; o link direto fica como fallback.
+    $fw = 'https://go.microsoft.com/fwlink/p/?LinkID=2195404&clcid=0x416&culture=pt-br&country=BR'
+    $direct = 'https://software-download.microsoft.com/download/sg/444969d5-f34g-4e03-ac9d-1f9786c69161/19044.1288.211006-0501.21h2_release_svc_refresh_CLIENT_LTSC_EVAL_x64FRE_pt-br.iso'
+    $f = Resolve-Link $fw
+    if ($f -match '\.iso') {
+        return [pscustomobject]@{ Url = $f; Name = (($f -split '\?')[0] -split '/')[-1] }
     }
-    $uniq = @($links | Select-Object -Unique)
-    Write-Host "eval: $($uniq.Count) candidate links"
-
-    $resolved = foreach ($l in $uniq) {
-        $f = Resolve-Link $l
-        if ($f -match '\.iso') {
-            [pscustomobject]@{ Url = $f; Name = (($f -split '\?')[0] -split '/')[-1] }
-        }
-    }
-
-    $pick = $resolved | Where-Object { $_.Name -match '(?i)LTSC_2021.*x64.*pt-br' } | Select-Object -First 1
-    if (-not $pick) { $pick = $resolved | Where-Object { $_.Name -match '(?i)LTSC_2021.*x64' } | Select-Object -First 1 }
-    return $pick
+    Write-Host 'fwlink nao resolveu; usando URL direta do LTSC'
+    return [pscustomobject]@{ Url = $direct; Name = (($direct -split '\?')[0] -split '/')[-1] }
 }
 
 function Find-ConsumerUrl {
@@ -71,14 +53,14 @@ $kind = $null
 $url = $null
 
 if ($Base -in @('auto', 'ltsc')) {
-    Write-Host 'Trying LTSC 2021 (lightest base)...'
+    Write-Host 'Baixando base LTSC 2021 (mais leve)...'
     $p = Find-LtscUrl
     if ($p) {
         $kind = 'ltsc'
         $url = $p.Url
         Write-Host "LTSC: $($p.Name)"
     } elseif ($Base -eq 'ltsc') {
-        throw 'LTSC ISO not found on the Evaluation Center (use base=auto or consumer)'
+        throw 'LTSC ISO nao encontrado (use base=auto ou consumer)'
     }
 }
 
@@ -99,7 +81,9 @@ if ($dir) { New-Item -ItemType Directory -Force $dir | Out-Null }
 Write-Host "Downloading ($kind) -> $OutFile"
 & $curl -L --retry 5 --retry-delay 5 --fail -o $OutFile $url
 if ($LASTEXITCODE -ne 0) { throw "curl download failed ($LASTEXITCODE)" }
+if ((Get-Item $OutFile).Length -lt 3GB) { throw 'ISO baixada e pequena demais (provavel HTML de erro)' }
 
 Set-Content -NoNewline -Path (Join-Path $dir 'base-url.txt') -Value $url
 Set-Content -NoNewline -Path (Join-Path $dir 'base-kind.txt') -Value $kind
 Get-Item $OutFile | Format-List Name, Length
+(Get-FileHash $OutFile -Algorithm SHA256).Hash

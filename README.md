@@ -2,10 +2,11 @@
 
 ISO Windows 10 enxuta, construída no GitHub Actions.
 
-- **Base:** tenta LTSC 2021 (Evaluation Center) → hoje cai automaticamente para **Windows 10 22H2 Pro pt-BR**, pois a página de avaliação do Win10 foi aposentada
+- **Base:** **Windows 10 22H2 Pro pt-BR** (ISO oficial da Microsoft baixada pelo Fido)
 - **Saída:** ISO com `install.wim` ou `install.esd` (ESD quando o WIM passa de 4 GiB — o setup aceita os dois)
-- **Objetivo:** ~400–800 MB de RAM em idle, sem Store/Appx, Edge, OneDrive, Cortana, busca, Defender e Windows Update
-- **Usuário:** `Superlite` (admin) / senha `superlite`, autologon no primeiro boot
+- **Objetivo:** o menor consumo de RAM possível mantendo Explorer, áudio, vídeo, USB, rede, impressão e instaladores; sem Store/Appx, Edge, OneDrive, Cortana, busca, Defender e Windows Update
+- **Usuário:** **sem conta padrão** e sem autologon; você cria sua conta local no OOBE (a primeira conta vira admin)
+- **Navegador:** **Firefox ESR** offline incluído no ISO e instalado no primeiro logon, com update/telemetria desligados
 
 ## Como usar
 
@@ -25,13 +26,12 @@ ISO Windows 10 enxuta, construída no GitHub Actions.
    - Linux/Termux: `cat Win10_Superlite_x64.iso.part* > Win10_Superlite_x64.iso`
    - Confira o SHA-256 antes de gravar (veja `COMO_JUNTAR.txt` na release).
 4. Grave com **Rufus** (modo ISO, GPT/UEFI), **balenaEtcher** ou **EtchDroid**.
-5. Remova o pendrive no primeiro reinício e aguarde o `PostOOBE` limpar o sistema no primeiro logon.
+5. Remova o pendrive no primeiro reinício. No OOBE, crie sua conta local (primeira conta = admin). O `PostOOBE` limpa o sistema e instala o Firefox no primeiro logon.
 
 ## Inputs do workflow
 
 | Input | Padrão | Efeito |
 |---|---|---|
-| `base` | `auto` | `auto` tenta LTSC 2021 e cai para 22H2; `ltsc`/`consumer` forçam |
 | `keep_printing` | `true` | mantém spooler/impressão |
 | `keep_defender` | `false` | mantém Windows Defender |
 
@@ -51,7 +51,7 @@ ISO Windows 10 enxuta, construída no GitHub Actions.
 scripts/00-get-iso.ps1        # resolve e baixa a ISO base
 scripts/01-clean-wim.ps1      # cirurgia DISM no install.wim
 scripts/02-tweaks.ps1         # registry offline (SOFTWARE/SYSTEM)
-scripts/unattend.xml          # OOBE, conta local, autologon
+scripts/unattend.xml          # OOBE sem conta padrao (usuario criado por voce)
 scripts/SetupComplete.cmd     # hook de fim de setup (mínimo)
 scripts/SetupComplete.ps1     # perfil padrão + agenda o PostOOBE
 scripts/PostOOBE.ps1          # limpeza agressiva no primeiro logon
@@ -63,5 +63,6 @@ scripts/COMO_JUNTAR.txt       # instruções de junção das partes na release
 
 - Uso próprio. **Não redistribua** a ISO.
 - Sem updates nem antivírus: não exponha essa máquina.
+- O Firefox ESR é baixado da Mozilla durante o build e incluído no ISO; update/telemetria do Firefox ficam desligados por política.
 - Teste em VM antes de gravar no pendrive. A primeira build pode falhar no setup — os scripts são iteráveis.
-- Ativação: sua licença/chave normal (LTSC usa ativação própria).
+- Ativação: sua licença/chave normal do Windows 10 Pro.

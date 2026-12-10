@@ -74,7 +74,8 @@ Remove-Item $Iso -Force
 
 Step 'Select edition'
 $imgs = Get-WindowsImage -ImagePath $copied
-$pick = $imgs | Where-Object { $_.ImageName -match '(?i)LTSC' } | Select-Object -First 1
+$imgs | ForEach-Object { Write-Host ("image {0}: {1}" -f $_.ImageIndex, $_.ImageName) }
+$pick = $imgs | Where-Object { $_.ImageName -match '(?i)LTSC|EnterpriseS' } | Select-Object -First 1
 if (-not $pick) {
     $pick = $imgs | Where-Object { $_.ImageName -match '(?i)\bPro\b' -and $_.ImageName -notmatch '(?i) N$' } | Select-Object -First 1
 }
@@ -114,10 +115,14 @@ try {
         'Microsoft.NET.Native',
         'Microsoft.Services.Store.Engagement',
         'Microsoft.Windows.Notepad',
+        'Microsoft.WindowsNotepad',
         'Microsoft.WindowsCalculator',
+        'Microsoft.WindowsCamera',
+        'Microsoft.Windows.Photos',
         'Microsoft.Windows.Paint',
-        'Microsoft.MSPaint',
-        'Microsoft.ScreenSketch'
+        'Microsoft.Paint',
+        'Microsoft.ScreenSketch',
+        'Microsoft.DesktopAppInstaller'
     )
     foreach ($p in Get-AppxProvisionedPackage -Path $mnt) {
         $n = $p.DisplayName
@@ -165,12 +170,15 @@ try {
     $patterns = @(
         'InternetExplorer', 'MediaCenter', 'WindowsMediaPlayer', 'WMP', 'Cortana',
         'Search', 'Defender', 'Xbox', 'Zune', 'Edge', 'OneDrive', 'Skype', 'Teams',
-        'People', 'MixedReality', 'Holo', '-3D-', 'Print3D', 'Maps', 'Feedback',
-        'QuickAssist', 'StepsRecorder', 'Wallet', 'Fax', 'WorkFolders', 'SMB1',
-        'DirectPlay', 'NFS', 'Telnet', 'Hello', 'Biometric', 'WindowsBackup',
-        'SystemRestore', 'Speech', 'Narrator', 'Magnify', 'WordPad', 'Help',
-        'SmartScreen', 'SecurityHealth',
-        'WebExperience', 'LanguageFeatures-OCR', 'LanguageFeatures-Handwriting',
+        'People', 'MixedReality', 'Holo', '-3D-', '3DViewer', 'Print3D', 'MSPaint',
+        'Paint3D', 'Maps', 'Feedback', 'QuickAssist', 'StepsRecorder', 'Wallet',
+        'Fax', 'WorkFolders', 'SMB1', 'DirectPlay', 'NFS', 'Telnet', 'Hello',
+        'Biometric', 'WindowsBackup', 'SystemRestore', 'Speech', 'Narrator',
+        'Magnify', 'WordPad', 'Help', 'SmartScreen', 'SecurityHealth',
+        'WebExperience', 'WindowsStore', 'Store', 'StickyNotes', 'OfficeHub',
+        'OneNote', 'Solitaire', 'Weather', 'News', 'GetHelp', 'Getstarted',
+        'YourPhone', 'OneConnect', 'CommunicationsApps',
+        'LanguageFeatures-OCR', 'LanguageFeatures-Handwriting',
         'LanguageFeatures-Speech', 'LanguageFeatures-TextToSpeech', 'SenseClient'
     )
     if (-not $keepPrinting) { $patterns += 'Printing' }
@@ -205,9 +213,18 @@ try {
         'Program Files (x86)\Microsoft\EdgeCore',
         'Program Files (x86)\Microsoft\EdgeWebView',
         'Windows\SystemApps\Microsoft.MicrosoftEdge_8wekyb3d8bbwe',
+        'Windows\SystemApps\Microsoft.MicrosoftEdgeDevToolsClient_8wekyb3d8bbwe',
         'Windows\SystemApps\Microsoft.Windows.Cortana_cw5n1h2txyewy',
         'Windows\SystemApps\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy',
         'Windows\SystemApps\Microsoft.Windows.Search_*',
+        'Windows\SystemApps\Microsoft.Windows.PeopleExperienceHost_cw5n1h2txyewy',
+        'Windows\SystemApps\Microsoft.Windows.XGpuEjectDialog_cw5n1h2txyewy',
+        'Windows\SystemApps\Microsoft.Windows.AppRep.ChxApp_cw5n1h2txyewy',
+        'Windows\SystemApps\Microsoft.Windows.ContentDeliveryManager_cw5n1h2txyewy',
+        'Program Files\Microsoft\Edge',
+        'Program Files\Microsoft\EdgeUpdate',
+        'Program Files\Microsoft\EdgeCore',
+        'Program Files\Microsoft\EdgeWebView',
         'Windows\Help',
         'Windows\IME',
         'Windows\Speech',
@@ -243,6 +260,13 @@ try {
     Copy-Item (Join-Path $PSScriptRoot 'SetupComplete.cmd') $scriptsDir -Force
     Copy-Item (Join-Path $PSScriptRoot 'SetupComplete.ps1') $scriptsDir -Force
     Copy-Item (Join-Path $PSScriptRoot 'PostOOBE.ps1') $scriptsDir -Force
+    $ff = Join-Path $work 'FirefoxESR.exe'
+    if (Test-Path $ff) {
+        Copy-Item $ff (Join-Path $scriptsDir 'FirefoxESR.exe') -Force
+        Write-Host 'Firefox ESR incluido no WIM'
+    } else {
+        Write-Host 'warn: FirefoxESR.exe nao encontrado; navegador nao sera incluido'
+    }
 
     Step 'ResetBase'
     foreach ($h in 'HKLM\OFFLINE_SOFTWARE', 'HKLM\OFFLINE_SYSTEM', 'HKLM\OFFLINE_DEFAULT') {

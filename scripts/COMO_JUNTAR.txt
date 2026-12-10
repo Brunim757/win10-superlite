@@ -17,8 +17,11 @@ Conferir o SHA-256 do ISO juntado:
 Depois grave o Win10_Superlite_x64.iso no pendrive com Rufus, balenaEtcher
 ou EtchDroid (Android).
 
-Usuario: Superlite
-Senha:   superlite
+Primeiro boot:
+  - O Windows abre o OOBE normal. Crie SUA conta local (ela vira admin).
+  - Nao existe usuario padrao nem senha pronta.
+  - O Firefox ESR e instalado no primeiro logon (pode levar ~1 minuto).
+  - A limpeza pesada roda uma vez, no primeiro logon; depois o PC normaliza.
 
 Se o numero de partes for diferente de 3, ajuste o comando do Windows
 incluindo todas as partes em ordem (.part00, .part01, ...).
