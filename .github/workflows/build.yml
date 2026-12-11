@@ -91,7 +91,15 @@ jobs:
           path: iso
 
       - name: Tools
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xorriso
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xorriso wimtools
+
+      - name: Verify install image
+        run: |
+          if [ -f artifact/install.wim ]; then
+            wimlib-imagex verify artifact/install.wim
+          else
+            wimlib-imagex verify artifact/install.esd
+          fi
 
       - name: Rebuild
         run: ./scripts/03-rebuild-iso.sh
