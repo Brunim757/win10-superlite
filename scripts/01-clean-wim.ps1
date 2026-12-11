@@ -7,6 +7,7 @@ $ProgressPreference = 'SilentlyContinue'
 $work = Split-Path -Parent $Iso
 $isoDir = Join-Path $work 'iso'
 $rawWim = Join-Path $work 'work.wim'
+$finalWim = Join-Path $work 'install.wim'
 $finalEsd = Join-Path $work 'install.esd'
 $mnt = 'C:\wim'
 
@@ -58,8 +59,6 @@ Step 'Extract ISO tree (without install image)'
 New-Item -ItemType Directory -Force $isoDir | Out-Null
 robocopy "${drive}:\" $isoDir /E /XF install.wim install.esd /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
-# Pasta de ferramentas/suporte do ISO: nao e usada pelo setup.
-Remove-Item (Join-Path $isoDir 'support') -Recurse -Force -ErrorAction SilentlyContinue
 
 Step 'Copy install image from ISO'
 $source = $null
@@ -75,12 +74,12 @@ Remove-Item $Iso -Force
 
 Step 'Select edition'
 $imgs = Get-WindowsImage -ImagePath $copied
-$imgs | ForEach-Object { Write-Host ("image {0}: {1}" -f $_.ImageIndex, $_.ImageName) }
 $pick = $imgs | Where-Object { $_.ImageName -match '(?i)LTSC|EnterpriseS' } | Select-Object -First 1
 if (-not $pick) {
     $pick = $imgs | Where-Object { $_.ImageName -match '(?i)\bPro\b' -and $_.ImageName -notmatch '(?i) N$' } | Select-Object -First 1
 }
 if (-not $pick) { $pick = $imgs | Select-Object -First 1 }
+$imgs | ForEach-Object { Write-Host ("image {0}: {1}" -f $_.ImageIndex, $_.ImageName) }
 Write-Host ('Using {0} (index {1})' -f $pick.ImageName, $pick.ImageIndex)
 
 Step 'Export single-edition WIM'
@@ -116,14 +115,10 @@ try {
         'Microsoft.NET.Native',
         'Microsoft.Services.Store.Engagement',
         'Microsoft.Windows.Notepad',
-        'Microsoft.WindowsNotepad',
         'Microsoft.WindowsCalculator',
-        'Microsoft.WindowsCamera',
-        'Microsoft.Windows.Photos',
         'Microsoft.Windows.Paint',
-        'Microsoft.Paint',
-        'Microsoft.ScreenSketch',
-        'Microsoft.DesktopAppInstaller'
+        'Microsoft.MSPaint',
+        'Microsoft.ScreenSketch'
     )
     foreach ($p in Get-AppxProvisionedPackage -Path $mnt) {
         $n = $p.DisplayName
@@ -149,9 +144,8 @@ try {
     }
 
     Step 'Remove capabilities'
-    $keepCap = @('Language\.Basic', 'Language\.Fonts\.Latn', '^Print', 'ShellComponents',
-        'Microsoft\.Windows\.PowerShell', 'VBSCRIPT', 'NetFx4', 'Wallpapers', 'Notepad',
-        'Paint', 'DirectX')
+    $keepCap = @('Language\.', '^Print', 'ShellComponents', 'Microsoft\.Windows\.PowerShell',
+        'VBSCRIPT', 'NetFx4', 'Wallpapers', 'Notepad', 'Paint', 'DirectX')
     if (-not $keepPrinting) { $keepCap = $keepCap | Where-Object { $_ -ne '^Print' } }
     if ($keepDefender) { $keepCap += 'Defender' }
     foreach ($c in Get-WindowsCapability -Path $mnt | Where-Object State -eq 'Installed') {
@@ -172,15 +166,12 @@ try {
     $patterns = @(
         'InternetExplorer', 'MediaCenter', 'WindowsMediaPlayer', 'WMP', 'Cortana',
         'Search', 'Defender', 'Xbox', 'Zune', 'Edge', 'OneDrive', 'Skype', 'Teams',
-        'People', 'MixedReality', 'Holo', '-3D-', '3DViewer', 'Print3D', 'MSPaint',
-        'Paint3D', 'Maps', 'Feedback', 'QuickAssist', 'StepsRecorder', 'Wallet',
-        'Fax', 'WorkFolders', 'SMB1', 'DirectPlay', 'NFS', 'Telnet', 'Hello',
-        'Biometric', 'WindowsBackup', 'SystemRestore', 'Speech', 'Narrator',
-        'Magnify', 'WordPad', 'Help', 'SmartScreen', 'SecurityHealth',
-        'WebExperience', 'WindowsStore', 'Store', 'StickyNotes', 'OfficeHub',
-        'OneNote', 'Solitaire', 'Weather', 'News', 'GetHelp', 'Getstarted',
-        'YourPhone', 'OneConnect', 'CommunicationsApps',
-        'LanguageFeatures-OCR', 'LanguageFeatures-Handwriting',
+        'People', 'MixedReality', 'Holo', '-3D-', 'Print3D', 'Maps', 'Feedback',
+        'QuickAssist', 'StepsRecorder', 'Wallet', 'Fax', 'WorkFolders', 'SMB1',
+        'DirectPlay', 'NFS', 'Telnet', 'Hello', 'Biometric', 'WindowsBackup',
+        'SystemRestore', 'Speech', 'Narrator', 'Magnify', 'WordPad', 'Help',
+        'SmartScreen', 'SecurityHealth',
+        'WebExperience', 'LanguageFeatures-OCR', 'LanguageFeatures-Handwriting',
         'LanguageFeatures-Speech', 'LanguageFeatures-TextToSpeech', 'SenseClient'
     )
     if (-not $keepPrinting) { $patterns += 'Printing' }
@@ -215,18 +206,9 @@ try {
         'Program Files (x86)\Microsoft\EdgeCore',
         'Program Files (x86)\Microsoft\EdgeWebView',
         'Windows\SystemApps\Microsoft.MicrosoftEdge_8wekyb3d8bbwe',
-        'Windows\SystemApps\Microsoft.MicrosoftEdgeDevToolsClient_8wekyb3d8bbwe',
         'Windows\SystemApps\Microsoft.Windows.Cortana_cw5n1h2txyewy',
         'Windows\SystemApps\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy',
         'Windows\SystemApps\Microsoft.Windows.Search_*',
-        'Windows\SystemApps\Microsoft.Windows.PeopleExperienceHost_cw5n1h2txyewy',
-        'Windows\SystemApps\Microsoft.Windows.XGpuEjectDialog_cw5n1h2txyewy',
-        'Windows\SystemApps\Microsoft.Windows.AppRep.ChxApp_cw5n1h2txyewy',
-        'Windows\SystemApps\Microsoft.Windows.ContentDeliveryManager_cw5n1h2txyewy',
-        'Program Files\Microsoft\Edge',
-        'Program Files\Microsoft\EdgeUpdate',
-        'Program Files\Microsoft\EdgeCore',
-        'Program Files\Microsoft\EdgeWebView',
         'Windows\Help',
         'Windows\IME',
         'Windows\Speech',
@@ -236,20 +218,7 @@ try {
         'Program Files\Windows Mail',
         'Program Files\Windows Media Player',
         'Windows\System32\OneDriveSetup.exe',
-        'Windows\SysWOW64\OneDriveSetup.exe',
-        'Windows\System32\MRT.exe',
-        'Windows\System32\MRT',
-        'Windows\System32\migwiz',
-        'Windows\System32\WinSAT',
-        'Windows\System32\Sysprep',
-        'Windows\System32\WinREAgent',
-        'Windows\System32\IME',
-        'Windows\System32\Speech',
-        'Windows\SysWOW64\Speech',
-        'Windows\System32\InputMethod',
-        'Windows\Minidump',
-        'Windows\LiveKernelReports',
-        'Windows\MEMORY.DMP'
+        'Windows\SysWOW64\OneDriveSetup.exe'
     )
     foreach ($rel in $victims) {
         Get-Item (Join-Path $mnt $rel) -ErrorAction SilentlyContinue | ForEach-Object { Remove-Victim $_.FullName }
@@ -302,10 +271,16 @@ try {
     }
 }
 
-Step 'Export final image as ESD (menor tamanho)'
+Step 'Export final image'
 Run-Dism @('/Export-Image', "/SourceImageFile:$rawWim", '/SourceIndex:1',
-    "/DestinationImageFile:$finalEsd", '/Compress:recovery', '/CheckIntegrity')
+    "/DestinationImageFile:$finalWim", '/Compress:max', '/CheckIntegrity')
 Remove-Item $rawWim -Force
 
-if ((Get-Item $finalEsd).Length -ge 4GB) { throw 'install.esd passou de 4 GiB' }
+if ((Get-Item $finalWim).Length -ge 4GB) {
+    Step 'WIM >= 4 GiB, re-exporting as ESD'
+    Run-Dism @('/Export-Image', "/SourceImageFile:$finalWim", '/SourceIndex:1',
+        "/DestinationImageFile:$finalEsd", '/Compress:recovery')
+    Remove-Item $finalWim -Force
+}
+
 Get-ChildItem (Join-Path $work 'install.*') | Format-List Name, Length

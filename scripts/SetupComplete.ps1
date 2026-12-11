@@ -39,4 +39,11 @@ $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccou
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
 Register-ScheduledTask -TaskName 'SuperlitePostOOBE' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
 
+# Copia os logs desta fase (specialize) para diagnostico caso o OOBE falhe.
+$diag = 'C:\Windows\Logs\Setup'
+New-Item -ItemType Directory -Force $diag | Out-Null
+Copy-Item 'C:\Windows\Panther\*.log' $diag -Force -ErrorAction SilentlyContinue
+Copy-Item 'C:\Windows\Panther\UnattendGC\*.log' $diag -Force -ErrorAction SilentlyContinue
+& reg.exe export 'HKLM\SYSTEM\Setup' (Join-Path $diag 'Setup.reg') /y | Out-Null
+
 Stop-Transcript

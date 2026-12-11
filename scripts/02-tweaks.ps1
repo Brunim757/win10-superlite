@@ -31,7 +31,6 @@ function Unload-Hive([string]$key) {
 if ($LASTEXITCODE -ne 0) { throw 'reg load SOFTWARE failed' }
 & reg.exe load 'HKLM\OFFLINE_SYSTEM' (Join-Path $Mount 'Windows\System32\config\SYSTEM') | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'reg load SYSTEM failed' }
-$cs = (Get-ItemProperty "$sy\Select").Current
 
 try {
     # --- telemetry ---
@@ -101,25 +100,6 @@ try {
 
     Set-Dword "$sw\Microsoft\Windows\CurrentVersion\Policies\System" NoConnectedUser 3
 
-    # --- update / entrega / metadata ---
-    Set-Dword "$sw\Policies\Microsoft\Windows\WindowsUpdate" DoNotConnectToWindowsUpdateInternetLocations 1
-    Set-Dword "$sw\Policies\Microsoft\Windows\WindowsUpdate" DisableWindowsUpdateAccess 1
-    Set-Dword "$sw\Policies\Microsoft\Windows\DeliveryOptimization" DODownloadMode 0
-    Set-Dword "$sw\Policies\Microsoft\Windows\Device Metadata" PreventDeviceMetadataFromNetwork 1
-    Set-Dword "$sw\Policies\Microsoft\Windows\DataCollection" DoNotShowFeedbackNotifications 1
-    Set-Dword "$sw\Policies\Microsoft\Windows\AppCompat" DisableUAR 1
-    Set-Dword "$sw\Policies\Microsoft\Windows\AppCompat" AITEnable 0
-
-    # --- boot / shell mais leve ---
-    Set-Dword "$sy\ControlSet00$cs\Control\Session Manager\Memory Management\PrefetchParameters" EnablePrefetcher 0
-    Set-Dword "$sy\ControlSet00$cs\Control\Session Manager\Memory Management\PrefetchParameters" EnableSuperfetch 0
-    Set-Dword "$sy\ControlSet00$cs\Control\Session Manager\Power" HiberbootEnabled 0
-    Set-Dword "$sw\Microsoft\Windows NT\CurrentVersion\Winlogon" EnableFirstLogonAnimation 0
-    Set-Dword "$sw\Microsoft\Windows\CurrentVersion\Explorer\Serialize" StartupDelayInMSec 0
-    Set-Dword "$sw\Microsoft\Windows\CurrentVersion\Policies\Explorer" NoInstrumentation 1
-    Set-Dword "$sw\Microsoft\Windows\CurrentVersion\Policies\Explorer" AllowOnlineTips 0
-    Set-Dword "$sw\Microsoft\Windows\CurrentVersion\Policies\Explorer" NoRecentDocsHistory 1
-
     # --- OEM branding ---
     $oem = "$sw\Microsoft\Windows NT\CurrentVersion\OEMInformation"
     Set-Str $oem Manufacturer 'Superlite'
@@ -130,6 +110,7 @@ try {
     # e o OOBE entra no loop "Por que meu PC esta reiniciando?". Apenas os
     # drivers/servicos do Defender sao removidos offline.
     if (-not $keepDefender) {
+        $cs = (Get-ItemProperty "$sy\Select").Current
         $svcRootReg = "HKLM\OFFLINE_SYSTEM\ControlSet00$cs\Services"
         foreach ($name in 'WinDefend', 'WdNisSvc', 'Sense', 'SecurityHealthService', 'WdBoot', 'WdFilter') {
             & reg.exe delete (Join-Path $svcRootReg $name) /f 2>$null | Out-Null

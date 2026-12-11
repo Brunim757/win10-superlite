@@ -24,3 +24,12 @@ Primeiro boot:
   - A limpeza pesada roda uma vez, no primeiro logon; depois o PC normaliza.
 
 O comando com * funciona para qualquer quantidade de partes (part00, part01, ...).
+
+Se o setup falhar em "Preparando o Windows" / "Getting ready":
+  - Na tela do erro, pressione Shift+F10 para abrir o Prompt.
+  - Rode:  notepad C:\Windows\Panther\setuperr.log
+  - Veja tambem: C:\Windows\Panther\setupact.log
+  - Para salvar no pendrive (troque E: pela letra do pendrive):
+      copy C:\Windows\Panther\*.log E:\
+  - Envie o setuperr.log para o autor do projeto; sem ele nao da para
+    saber qual componente falhou.

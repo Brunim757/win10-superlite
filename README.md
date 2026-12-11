@@ -3,7 +3,7 @@
 ISO Windows 10 enxuta, construída no GitHub Actions.
 
 - **Base:** **Windows 10 22H2 Pro pt-BR** (ISO oficial da Microsoft baixada pelo Fido)
-- **Saída:** ISO com `install.esd` (compressão `recovery`, menor tamanho possível mantendo bootável)
+- **Saída:** ISO com `install.wim` (ou `install.esd` com compressão `recovery` se o WIM passar de 4 GiB)
 - **Objetivo:** o menor consumo de RAM possível mantendo Explorer, áudio, vídeo, USB, rede, impressão e instaladores; sem Store/Appx, Edge, OneDrive, Cortana, busca, Defender e Windows Update
 - **Usuário:** **sem conta padrão** e sem autologon; você cria sua conta local no OOBE (a primeira conta vira admin)
 - **Navegador:** **Firefox ESR** offline incluído no ISO e instalado no primeiro logon, com update/telemetria desligados
@@ -40,9 +40,11 @@ ISO Windows 10 enxuta, construída no GitHub Actions.
 - Todos os apps Appx provisioned, exceto o shell mínimo (StartMenu, ShellExperienceHost, VCLibs, UI.Xaml)
 - Edge, OneDrive, Cortana, busca, Store, Xbox, Skype/Teams, Mixed Reality, 3D, Maps, Fax, SMB1, IE, Media Center, WMP, XPS, .NET 3.5, Hello/biometria, telemetria
 - Defender e Windows Update (pacotes + serviços + políticas)
-- Idiomas/fontes não usados (mantém pt-BR + Latim), MRT, `migwiz`, WinSAT, Sysprep, WinREAgent e dumps de crash
-- WinRE (`Winre.wim`), WinSxS backup/manifests + `ResetBase`, `install.esd` com compressão recovery
+- Apps e capacidades opcionais (OCR, handwriting, fala, MathRecognizer), mantendo todos os idiomas básicos
+- WinRE (`Winre.wim`), WinSxS backup/manifests + `ResetBase`
 - Serviços e tarefas de telemetria/manutenção desativados no primeiro boot
+
+> **Correção importante:** `Sysprep`, `WinSAT`, `migwiz`, `WinREAgent`, `InputMethod` e os arquivos de fala do `System32` **não** são mais apagados. A remoção deles quebrava o primeiro boot com *"A instalação do Windows não pode configurar o Windows para ser executado no hardware do computador"*. O ganho de espaço era pequeno; a estabilidade vale mais.
 
 ## Estrutura
 
