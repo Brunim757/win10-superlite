@@ -91,7 +91,7 @@ jobs:
           path: iso
 
       - name: Tools
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xorriso wimtools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq genisoimage wimtools
 
       - name: Verify install image
         run: |

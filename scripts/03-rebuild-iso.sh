@@ -44,13 +44,60 @@ if [ -f "$ISO/sources/install.wim" ]; then
   fi
 fi
 
-xorriso -as mkisofs \
+# O etfsboot.com da Microsoft procura o BOOTMGR no UDF do ISO oficial.
+# Sem -udf o boot em BIOS (VirtualBox/QEMU) para no cursor piscando com
+# "CDBOOT: Couldn't find BOOTMGR". E nunca use -boot-info-table: ele
+# sobrescreve 56 bytes do codigo do etfsboot e o boot nem sai do lugar.
+genisoimage \
   -iso-level 3 \
   -full-iso9660-filenames \
   -joliet -joliet-long \
+  -udf \
   -volid WIN10_SUPERLITE \
-  -b boot/etfsboot.com -no-emul-boot -boot-load-size 8 -boot-info-table \
+  -b boot/etfsboot.com -no-emul-boot -boot-load-size 8 \
   -eltorito-alt-boot -e "$UEFI" -no-emul-boot \
   -o "$OUT" "$ISO"
+
+python3 - "$OUT" "$ISO/boot/etfsboot.com" "$ISO/$UEFI" <<'PY'
+import struct, sys
+
+iso, etfsrc, efisrc = sys.argv[1], sys.argv[2], sys.argv[3]
+S = 2048
+with open(iso, 'rb') as f:
+    head = f.read(64 * S)
+    if b'BEA01' not in head or b'NSR02' not in head:
+        sys.exit('ERRO: ISO sem UDF; o etfsboot nao vai achar o BOOTMGR')
+    bootrec = None
+    for sec in range(17, 32):
+        vd = head[sec * S:(sec + 1) * S]
+        if vd[0] == 0 and vd[1:6] == b'CD001':
+            bootrec = vd
+            break
+    if not bootrec:
+        sys.exit('ERRO: registro El Torito nao encontrado')
+    cat = struct.unpack('<I', bootrec[0x47:0x4b])[0]
+    f.seek(cat * S)
+    catalog = f.read(128)
+    if len(catalog) < 128 or catalog[30:32] != b'\x55\xaa':
+        sys.exit('ERRO: catalogo El Torito invalido')
+
+    # Entrada BIOS (PC-BIOS x86): etfsboot.com tem que estar byte a byte igual
+    # ao original. -boot-info-table grava 56 bytes no offset 8 e quebra o boot.
+    lba = struct.unpack('<I', catalog[32 + 8:32 + 12])[0]
+    f.seek(lba * S)
+    bios = f.read(len(open(etfsrc, 'rb').read()))
+    if bios != open(etfsrc, 'rb').read():
+        sys.exit('ERRO: etfsboot foi alterado no ISO')
+
+    # Secao EFI: cabecalho 0x91 com platform id 0xEF seguido da entrada de boot
+    if catalog[64:66] != b'\x91\xef' or catalog[96] != 0x88:
+        sys.exit('ERRO: entrada de boot UEFI ausente no catalogo')
+    lba = struct.unpack('<I', catalog[96 + 8:96 + 12])[0]
+    f.seek(lba * S)
+    efi_data = open(efisrc, 'rb').read()
+    if f.read(len(efi_data)) != efi_data:
+        sys.exit('ERRO: imagem EFI alterada no ISO')
+print('ISO OK: UDF presente, El Torito BIOS e UEFI intactos')
+PY
 
 ls -lh "$OUT"
